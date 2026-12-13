@@ -51,9 +51,25 @@ RegisterNetEvent('forge-smallresources:safezones:sync', function(zones)
     TriggerEvent('ps-dispatch:client:rebuildZones')
 end)
 
-RegisterNetEvent('ps-dispatch:client:openAdminConfig', function()
-    fetchConfig()
+local function openAdmin(isActive)
+    local ok, payload = pcall(pr_lib.callback.await, 'ps-dispatch:callback:getGlobalConfig', false)
+    if not isActive() then return false end
+    if not ok or type(payload) ~= 'table' then return 'Configurações do despacho indisponíveis.' end
+    if payload.allowed ~= true then return 'Sem permissão para configurar o despacho.' end
+    applyPayload(payload)
     TriggerEvent('ps-dispatch:client:showAdminPanel')
+    return true
+end
+
+RegisterNetEvent('ps-dispatch:client:openAdminConfig', function()
+    if source ~= 65535 then return end
+    openAdmin(function() return true end)
+end)
+
+exports('OpenForgeBossAdminPanel', function(_, isActive, finish)
+    if GetInvokingResource() ~= 'forge-boss' then return false end
+    CreateThread(function() finish(openAdmin(isActive)) end)
+    return true
 end)
 
 RegisterNUICallback('getDispatchAdminConfig', function(_, cb)

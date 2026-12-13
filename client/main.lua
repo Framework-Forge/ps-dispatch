@@ -205,7 +205,7 @@ RegisterNetEvent('ps-dispatch:client:rebuildZones', function()
     if data.citizenid then createZones() end
 end)
 
-RegisterNetEvent('ps-dispatch:client:showAdminPanel', function()
+AddEventHandler('ps-dispatch:client:showAdminPanel', function()
     toggleUI(true)
     SendNUIMessage({ action = 'openAdminConfig', data = PSDispatchAdminPayload or {} })
 end)
@@ -821,15 +821,16 @@ if Config.TestCommand then
     -- /dispatchsound <audioName> <audioRef> -> tries an arbitrary pair, so a
     --                                          replacement can be auditioned
     --                                          without editing the config.
-    RegisterCommand('dispatchsound', function(_, args)
+    RegisterNetEvent('ps-dispatch:client:testSound', function(audioName, audioRef)
+        if source ~= 65535 then return end
         if alertsMuted then
             pr_lib.notify({ description = 'Alerts are muted (settings > Alert Sounds)', type = 'error' })
             return
         end
 
-        if args and args[1] and args[2] then
-            PlaySound(-1, args[1], args[2], 0, 0, 1)
-            pr_lib.notify({ description = ('Played %s / %s'):format(args[1], args[2]), type = 'inform' })
+        if audioName and audioRef then
+            PlaySound(-1, audioName, audioRef, 0, 0, 1)
+            pr_lib.notify({ description = ('Played %s / %s'):format(audioName, audioRef), type = 'inform' })
             return
         end
 
@@ -845,9 +846,10 @@ if Config.TestCommand then
         SetTimeout(1400, function() playAlertSound({ priority = 1 }) end)
         SetTimeout(2800, function() playAlertSound({ priority = 0 }) end)
         pr_lib.notify({ description = 'Routine, then priority, then critical', type = 'inform' })
-    end, false)
+    end)
 
-    RegisterCommand(Config.TestCommand, function()
+    RegisterNetEvent('ps-dispatch:client:testSequence', function()
+        if source ~= 65535 then return end
         CreateThread(function()
             local res = GetCurrentResourceName()
             local coords = GetEntityCoords(pr_lib.cache.ped or PlayerPedId())
@@ -907,5 +909,5 @@ if Config.TestCommand then
                 if i < #sequence then Wait(math.random(2000,10000)) end
             end
         end)
-    end, false)
+    end)
 end

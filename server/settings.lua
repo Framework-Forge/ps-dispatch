@@ -247,10 +247,49 @@ pr_lib.callback.register('ps-dispatch:callback:saveGlobalConfig', function(sourc
     return current
 end)
 
-RegisterCommand((Config.AdminPanel and Config.AdminPanel.Command) or 'dispatchconfig', function(source)
-    if source == 0 or not canManage(source) then return end
+local adminCommand = (Config.AdminPanel and Config.AdminPanel.Command) or 'dispatchconfig'
+local function canOpenAdmin(source)
+    return tonumber(source) ~= nil and tonumber(source) > 0 and canManage(source)
+end
+
+exports('CanOpenForgeBossPanel', function(source)
+    return GetInvokingResource() == 'forge-boss' and canOpenAdmin(source)
+end)
+
+pr_lib.addCommand(adminCommand, {
+    help = 'Abrir configurações do despacho',
+    access = 'admin',
+    ace = 'command.' .. adminCommand,
+    canAccess = canOpenAdmin,
+    suggestionAccess = canOpenAdmin,
+}, function(source)
+    if not canOpenAdmin(source) then return end
     TriggerClientEvent('ps-dispatch:client:openAdminConfig', source)
-end, false)
+end)
+
+if type(Config.TestCommand) == 'string' and Config.TestCommand ~= '' then
+    pr_lib.addCommand('dispatchsound', {
+        help = 'Testar os sons do despacho',
+        access = 'admin', ace = 'command.' .. adminCommand,
+        canAccess = canOpenAdmin, suggestionAccess = canOpenAdmin,
+        params = {
+            { name = 'audioName', type = 'string', optional = true },
+            { name = 'audioRef', type = 'string', optional = true },
+        },
+    }, function(source, args)
+        if canOpenAdmin(source) then
+            TriggerClientEvent('ps-dispatch:client:testSound', source, args.audioName, args.audioRef)
+        end
+    end)
+
+    pr_lib.addCommand(Config.TestCommand, {
+        help = 'Executar a sequência de alertas de teste',
+        access = 'admin', ace = 'command.' .. adminCommand,
+        canAccess = canOpenAdmin, suggestionAccess = canOpenAdmin,
+    }, function(source)
+        if canOpenAdmin(source) then TriggerClientEvent('ps-dispatch:client:testSequence', source) end
+    end)
+end
 
 AddEventHandler('onResourceStart', function(resource)
     local integration = Config.SafeZoneIntegration or {}
